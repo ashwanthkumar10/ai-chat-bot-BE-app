@@ -1,5 +1,3 @@
-# services/chat_service.py
-
 from sqlalchemy.orm import Session
 from models.message import Message
 from models.conversation import Conversation
@@ -25,9 +23,13 @@ def process_chat(db: Session, conversation_id, user_message: str) -> str:
     db.flush()
 
     # 3️⃣ Fetch full conversation history ordered by time
-    messages = db.query(Message).filter(
-        Message.conversation_id == conversation_id
-    ).order_by(Message.created_at.asc()).all()
+    messages = (db.query(Message).filter(Message.conversation_id == conversation_id)
+        .order_by(Message.created_at.desc())
+        .limit(20)
+        .all()
+)
+    
+    messages.reverse()
 
     # 4️⃣ Convert DB messages into Gemini format
     history = []
@@ -41,6 +43,14 @@ def process_chat(db: Session, conversation_id, user_message: str) -> str:
             "role": role,
             "parts": [{"text": msg.content}]
         })
+    system_prompt = {
+    "role": "user",
+    "parts": [{
+        "text": "You are a helpful AI assistant. Answer clearly and concisely."
+    }]
+}
+
+    history.insert(0, system_prompt)    
 
     # 5️⃣ Call AI with full history
     try:
@@ -61,5 +71,5 @@ def process_chat(db: Session, conversation_id, user_message: str) -> str:
 
     except Exception as e:
         db.rollback()  # undo user message insert
-        raise e   
+        raise RuntimeError("AI service failed") from e 
       
