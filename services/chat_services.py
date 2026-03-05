@@ -10,8 +10,17 @@ def process_chat(db: Session, conversation_id, user_message: str) -> str:
         Conversation.id == conversation_id
     ).first()
 
+    print("conversation" , conversation)
     if not conversation:
         raise ValueError("Conversation not found")
+    
+    # title logic
+    if not conversation.title:
+        conversation.title = user_message.strip()[:60]
+        print("convo title " , conversation.title)
+        db.add(conversation)
+        db.flush()
+
 
     # 2️⃣ Save user message
     user_msg = Message(

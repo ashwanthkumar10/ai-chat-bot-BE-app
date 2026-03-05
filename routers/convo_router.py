@@ -20,7 +20,7 @@ def create_conversation(data: ConversationCreate, db: Session = Depends(get_db))
     db.refresh(conversation)
     return conversation
 
-#get all convo
+#get a convo
 @router.get("/{conversation_id}" , response_model=ConversationResponse)
 def get_conversation(conversation_id : str , db:Session = Depends(get_db)):
     conversation = (db.query(Conversation).filter(Conversation.id == conversation_id).first())
@@ -39,3 +39,14 @@ def get_messages(conversation_id: str, db: Session = Depends(get_db)):
     )
 
     return messages
+
+@router.get("/", response_model=list[ConversationResponse])
+def get_conversations(db: Session = Depends(get_db)):
+
+    conversations = (
+        db.query(Conversation)
+        .order_by(Conversation.created_at.desc())
+        .all()
+    )
+
+    return conversations
