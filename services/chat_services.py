@@ -80,5 +80,6 @@ def process_chat(db: Session, conversation_id, user_message: str) -> str:
 
     except Exception as e:
         db.rollback()  # undo user message insert
+        print("AI service error:", str(e))
         raise RuntimeError("AI service failed") from e 
       
